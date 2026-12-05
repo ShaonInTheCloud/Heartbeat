@@ -120,7 +120,7 @@ CI runs the suite on every push (`.github/workflows/tests.yml`).
 
 ## Roadmap
 
-1. **LLM/VLM inspector:** implement the same `inspect()` interface with a vision-language model that reads the saved plot (Claude, or NVIDIA Ising Calibration), and compare its verdicts against the rule-based gates.
+1. **LLM/VLM inspector:** implement the same `inspect()` interface with a vision-language model that reads the saved plot (a hosted LLM API, a fine-tuned open model such as Qwen3-VL, or NVIDIA Ising Calibration), and compare its verdicts against the rule-based gates.
 2. **Evaluate on QCalEval:** score the inspector on NVIDIA and IQM's open calibration-plot benchmark.
 3. **Two-sign Ramsey** to remove the drift-aliasing blind spot.
 4. **Multi-qubit, parallel calibration:** several simulated qubits inspected concurrently, as in IQM's parallel agentic calibration.
