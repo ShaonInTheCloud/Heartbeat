@@ -1,0 +1,512 @@
+{
+  "final_state": {
+    "f_res": 7.123394584637846,
+    "f_q": 5.0375197768475966,
+    "amp_pi": 0.42746552972123325,
+    "t1_us": 24.67236399142699,
+    "t2_us": 27.85801025142588
+  },
+  "status": {
+    "resonator_spectroscopy": "calibrated",
+    "qubit_spectroscopy": "calibrated",
+    "rabi_amplitude": "calibrated",
+    "ramsey": "calibrated",
+    "t1": "calibrated"
+  },
+  "phases": {
+    "bring-up": {
+      "state": {
+        "f_res": 7.123394584637846,
+        "f_q": 5.0370999932778755,
+        "amp_pi": 0.4288782406107331,
+        "t1_us": 41.209810324824545,
+        "t2_us": 29.52362726833829
+      },
+      "shots": 476300
+    },
+    "recalibration": {
+      "state": {
+        "f_res": 7.123394584637846,
+        "f_q": 5.0375197768475966,
+        "amp_pi": 0.42746552972123325,
+        "t1_us": 24.67236399142699,
+        "t2_us": 27.85801025142588
+      },
+      "shots": 403000
+    }
+  },
+  "truth": {
+    "bring-up": {
+      "f_res": 7.1234,
+      "kappa": 0.0015,
+      "f_q": 5.0371,
+      "spec_linewidth": 0.002,
+      "amp_pi": 0.43,
+      "pulse_ns": 40.0,
+      "t1_us": 42.0,
+      "t2_us": 28.0,
+      "readout_e0": 0.03,
+      "readout_e1": 0.06
+    },
+    "recalibration": {
+      "f_res": 7.123394800698273,
+      "kappa": 0.0015,
+      "f_q": 5.03752,
+      "spec_linewidth": 0.002,
+      "amp_pi": 0.4276895448821175,
+      "pulse_ns": 40.0,
+      "t1_us": 25.2,
+      "t2_us": 28.0,
+      "readout_e0": 0.03,
+      "readout_e1": 0.06
+    }
+  },
+  "events": [
+    {
+      "node": "resonator_spectroscopy",
+      "attempt": 1,
+      "kind": "run",
+      "passed": false,
+      "diagnosis": "no_feature",
+      "explanation": "I can't see a resonator dip in this window (20.00 MHz wide around 7.1000 GHz). The best fit has R\u00b2=0.06, which means it is fitting noise, not a real line.",
+      "action": "Widening the search window to 60 MHz with 202 points.",
+      "params": {
+        "center": 7.1,
+        "span": 0.02,
+        "points": 101,
+        "averages": 100
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.06324694466201308,
+        "snr": 5134.7674976369735,
+        "f0": 7.11090633937038,
+        "fwhm": 3.506822111835454e-05,
+        "edge_margin": -0.04531696851901675,
+        "step_over_fwhm": 5.70316924047633,
+        "fwhm_over_span": 0.0017534110559177644
+      },
+      "plot": "plots/01_bring-up_resonator_spectroscopy_try1.png",
+      "phase": "bring-up",
+      "seq": 1
+    },
+    {
+      "node": "resonator_spectroscopy",
+      "attempt": 2,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "Clean resonator dip at 7.12339 GHz, linewidth 1.56 MHz, SNR 18, R\u00b2=0.858. Accepting.",
+      "warnings": [],
+      "params": {
+        "center": 7.1,
+        "span": 0.06,
+        "points": 202,
+        "averages": 100
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.857870040841552,
+        "snr": 17.921945083529117,
+        "f0": 7.123394584637846,
+        "fwhm": 0.0015597354925293598,
+        "edge_margin": 0.1100902560358987,
+        "step_over_fwhm": 0.191383387835084,
+        "fwhm_over_span": 0.02599559154215578
+      },
+      "plot": "plots/02_bring-up_resonator_spectroscopy_try2.png",
+      "before": {
+        "f_res": 7.1
+      },
+      "after": {
+        "f_res": 7.123394584637846
+      },
+      "phase": "bring-up",
+      "seq": 2
+    },
+    {
+      "node": "qubit_spectroscopy",
+      "attempt": 1,
+      "kind": "run",
+      "passed": false,
+      "diagnosis": "no_feature",
+      "explanation": "I can't see a qubit peak in this window (40.00 MHz wide around 5.0000 GHz). The best fit has R\u00b2=0.11, which means it is fitting noise, not a real line.",
+      "action": "Widening the search window to 120 MHz with 162 points.",
+      "params": {
+        "center": 5.0,
+        "span": 0.04,
+        "points": 81,
+        "nshots": 500
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.11151439829150733,
+        "snr": 3.183234212345292,
+        "f0": 5.003499979750561,
+        "fwhm": 4.3393885602539927e-05,
+        "edge_margin": 0.41250050623596646,
+        "step_over_fwhm": 11.522360651899238,
+        "fwhm_over_span": 0.0010848471400635212
+      },
+      "plot": "plots/03_bring-up_qubit_spectroscopy_try1.png",
+      "phase": "bring-up",
+      "seq": 3
+    },
+    {
+      "node": "qubit_spectroscopy",
+      "attempt": 2,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "Clean qubit peak at 5.03706 GHz, linewidth 2.11 MHz, SNR 55, R\u00b2=0.975. Accepting.",
+      "warnings": [],
+      "params": {
+        "center": 5.0,
+        "span": 0.12,
+        "points": 162,
+        "nshots": 500
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9754508266869613,
+        "snr": 55.33694914955713,
+        "f0": 5.037057748976627,
+        "fwhm": 0.0021050469527748488,
+        "edge_margin": 0.19118542519477066,
+        "step_over_fwhm": 0.35407362953341537,
+        "fwhm_over_span": 0.01754205793979052
+      },
+      "plot": "plots/04_bring-up_qubit_spectroscopy_try2.png",
+      "before": {
+        "f_q": 5.0
+      },
+      "after": {
+        "f_q": 5.037057748976627
+      },
+      "phase": "bring-up",
+      "seq": 4
+    },
+    {
+      "node": "rabi_amplitude",
+      "attempt": 1,
+      "kind": "run",
+      "passed": false,
+      "diagnosis": "window_too_short",
+      "explanation": "Only 0.58 of a full oscillation is visible up to amplitude 0.50. The \u03c0-amplitude estimate (0.432) is an extrapolation, so I'll extend the amplitude range.",
+      "action": "Extending amplitude sweep to 1.00.",
+      "params": {
+        "max_amp": 0.5,
+        "points": 41,
+        "nshots": 1000
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9986835853032799,
+        "contrast": 0.9032306388498341,
+        "periods_in_window": 0.5781306113520859,
+        "amp_pi": 0.4324282352309972
+      },
+      "plot": "plots/05_bring-up_rabi_amplitude_try1.png",
+      "phase": "bring-up",
+      "seq": 5
+    },
+    {
+      "node": "rabi_amplitude",
+      "attempt": 2,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "1.2 clean Rabi periods, contrast 0.91, R\u00b2=0.999. \u03c0-pulse amplitude = 0.4289.",
+      "warnings": [],
+      "params": {
+        "max_amp": 1.0,
+        "points": 41,
+        "nshots": 1000
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9991694589113189,
+        "contrast": 0.9083843314697371,
+        "periods_in_window": 1.1658320536103388,
+        "amp_pi": 0.4288782406107331
+      },
+      "plot": "plots/06_bring-up_rabi_amplitude_try2.png",
+      "before": {
+        "amp_pi": 0.2
+      },
+      "after": {
+        "amp_pi": 0.4288782406107331
+      },
+      "phase": "bring-up",
+      "seq": 6
+    },
+    {
+      "node": "ramsey",
+      "attempt": 1,
+      "kind": "preflight",
+      "passed": false,
+      "diagnosis": "undersampled",
+      "explanation": "Only 2.5 samples per fringe period at 4.0 MHz detuning (need >= 6). The fringe would alias and give a wrong frequency.",
+      "action": "Raising sample count to 321 (8 points per fringe) before spending any machine time.",
+      "params": {
+        "t_max": 10.0,
+        "points": 101,
+        "detuning_mhz": 4.0,
+        "nshots": 500
+      },
+      "phase": "bring-up",
+      "seq": 7
+    },
+    {
+      "node": "ramsey",
+      "attempt": 2,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "39.6 clean fringes at 3.9578 MHz. The drive was off by -42.2 kHz, so I'm correcting the qubit frequency. T2* \u2248 29.5 us.",
+      "warnings": [],
+      "params": {
+        "t_max": 10.0,
+        "points": 321,
+        "detuning_mhz": 4.0,
+        "nshots": 500
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9950929021032632,
+        "fringe_mhz": 3.9577556987521008,
+        "freq_error_khz": -42.244301247899244,
+        "oscillations": 39.57755698752101,
+        "contrast": 0.9008196724324522,
+        "t2_us": 29.52362726833829,
+        "window_over_t2": 0.3387117683444064
+      },
+      "plot": "plots/08_bring-up_ramsey_try2.png",
+      "before": {
+        "f_q": 5.037057748976627,
+        "t2_us": 10.0
+      },
+      "after": {
+        "f_q": 5.0370999932778755,
+        "t2_us": 29.52362726833829
+      },
+      "phase": "bring-up",
+      "seq": 8
+    },
+    {
+      "node": "t1",
+      "attempt": 1,
+      "kind": "run",
+      "passed": false,
+      "diagnosis": "window_too_short",
+      "explanation": "The window (40 us) covers only 0.9\u00d7 T1 (need \u2265 3.0\u00d7), so the baseline is not reached and T1 is biased. Extending to about 5\u00d7 the current estimate (42.7 us).",
+      "action": "Extending delay window to 214 us (\u22485\u00d7 T1 estimate).",
+      "params": {
+        "t_max": 40.0,
+        "points": 41,
+        "nshots": 1000
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9947469830922094,
+        "t1_us": 42.70819594157815,
+        "window_over_t1": 0.9365883788375708,
+        "contrast": 0.9177095614624894
+      },
+      "plot": "plots/09_bring-up_t1_try1.png",
+      "phase": "bring-up",
+      "seq": 9
+    },
+    {
+      "node": "t1",
+      "attempt": 2,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "Clean exponential decay, T1 = 41.2 us, R\u00b2=0.998.",
+      "warnings": [],
+      "params": {
+        "t_max": 213.5,
+        "points": 41,
+        "nshots": 1000
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9981112274469323,
+        "t1_us": 41.209810324824545,
+        "window_over_t1": 5.1808052091758565,
+        "contrast": 0.9108857396054986
+      },
+      "plot": "plots/10_bring-up_t1_try2.png",
+      "before": {
+        "t1_us": 20.0
+      },
+      "after": {
+        "t1_us": 41.209810324824545
+      },
+      "phase": "bring-up",
+      "seq": 10
+    },
+    {
+      "node": "ramsey",
+      "attempt": 1,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "35.8 clean fringes at 3.5804 MHz. The drive was off by -419.6 kHz, so I'm correcting the qubit frequency. T2* \u2248 27.8 us.",
+      "warnings": [],
+      "params": {
+        "t_max": 10.0,
+        "points": 321,
+        "detuning_mhz": 4.0,
+        "nshots": 500
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9956292380742818,
+        "fringe_mhz": 3.5803863706756154,
+        "freq_error_khz": -419.61362932438465,
+        "oscillations": 35.803863706756154,
+        "contrast": 0.9092141856632191,
+        "t2_us": 27.823647909940746,
+        "window_over_t2": 0.35940650314322126
+      },
+      "plot": "plots/11_recalibration_ramsey_try1.png",
+      "before": {
+        "f_q": 5.0370999932778755,
+        "t2_us": 29.52362726833829
+      },
+      "after": {
+        "f_q": 5.0375196069072,
+        "t2_us": 27.823647909940746
+      },
+      "phase": "recalibration",
+      "seq": 11
+    },
+    {
+      "node": "ramsey",
+      "kind": "note",
+      "explanation": "Qubit frequency had drifted by +420 kHz (tolerance \u00b150 kHz). Correction applied; verifying with a second Ramsey.",
+      "phase": "recalibration",
+      "seq": 12
+    },
+    {
+      "node": "ramsey",
+      "attempt": 1,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "40.0 clean fringes at 3.9998 MHz. The drive was off by -0.2 kHz, so I'm correcting the qubit frequency. T2* \u2248 27.9 us.",
+      "warnings": [],
+      "params": {
+        "t_max": 10.0,
+        "points": 321,
+        "detuning_mhz": 4.0,
+        "nshots": 500
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9957150818948145,
+        "fringe_mhz": 3.9998300596028558,
+        "freq_error_khz": -0.16994039714424147,
+        "oscillations": 39.99830059602856,
+        "contrast": 0.9117422057003968,
+        "t2_us": 27.85801025142588,
+        "window_over_t2": 0.35896318185496257
+      },
+      "plot": "plots/13_recalibration_ramsey_try1.png",
+      "before": {
+        "f_q": 5.0375196069072,
+        "t2_us": 27.823647909940746
+      },
+      "after": {
+        "f_q": 5.0375197768475966,
+        "t2_us": 27.85801025142588
+      },
+      "phase": "recalibration",
+      "seq": 13
+    },
+    {
+      "node": "ramsey",
+      "kind": "note",
+      "explanation": "Residual error after correction: -0.2 kHz (verified).",
+      "phase": "recalibration",
+      "seq": 14
+    },
+    {
+      "node": "rabi_amplitude",
+      "attempt": 1,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "1.2 clean Rabi periods, contrast 0.91, R\u00b2=0.999. \u03c0-pulse amplitude = 0.4275.",
+      "warnings": [],
+      "params": {
+        "max_amp": 1.0,
+        "points": 41,
+        "nshots": 1000
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9989898653101275,
+        "contrast": 0.9076537906873875,
+        "periods_in_window": 1.1696849575825898,
+        "amp_pi": 0.42746552972123325
+      },
+      "plot": "plots/15_recalibration_rabi_amplitude_try1.png",
+      "before": {
+        "amp_pi": 0.4288782406107331
+      },
+      "after": {
+        "amp_pi": 0.42746552972123325
+      },
+      "phase": "recalibration",
+      "seq": 15
+    },
+    {
+      "node": "rabi_amplitude",
+      "kind": "note",
+      "explanation": "\u03c0-amplitude changed by -0.33%.",
+      "phase": "recalibration",
+      "seq": 16
+    },
+    {
+      "node": "t1",
+      "attempt": 1,
+      "kind": "run",
+      "passed": true,
+      "diagnosis": "ok",
+      "explanation": "Clean exponential decay, T1 = 24.7 us, R\u00b2=0.998.",
+      "warnings": [],
+      "params": {
+        "t_max": 213.5,
+        "points": 41,
+        "nshots": 1000
+      },
+      "metrics": {
+        "fit_ok": true,
+        "r2": 0.9983676885860593,
+        "t1_us": 24.67236399142699,
+        "window_over_t1": 8.653406705339858,
+        "contrast": 0.9218708675890945
+      },
+      "plot": "plots/17_recalibration_t1_try1.png",
+      "before": {
+        "t1_us": 41.209810324824545
+      },
+      "after": {
+        "t1_us": 24.67236399142699
+      },
+      "phase": "recalibration",
+      "seq": 17
+    },
+    {
+      "node": "t1",
+      "kind": "note",
+      "explanation": "T1 fell 40% (41.2 \u2192 24.7 us). This can't be fixed by recalibration; it often means a defect (TLS) has moved near the qubit. Flagging for a human.",
+      "passed": false,
+      "phase": "recalibration",
+      "seq": 18
+    }
+  ]
+}
