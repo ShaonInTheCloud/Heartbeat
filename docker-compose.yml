@@ -1,0 +1,47 @@
+services:
+  mlflow:
+    image: heartbeat:local
+    build: .
+    environment:
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --workers
+      - "1"
+      - --allowed-hosts
+      - "localhost:*,127.0.0.1:*,mlflow:5000"
+      - --backend-store-uri
+      - sqlite:////data/heartbeat.db
+      - --artifacts-destination
+      - /data/artifacts
+      - --serve-artifacts
+    ports:
+      - "127.0.0.1:${HEARTBEAT_MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - tracking:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    image: heartbeat:local
+    build: .
+    profiles: ["calibration"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    volumes:
+      - reports:/app/runs
+
+volumes:
+  tracking:
+  reports:

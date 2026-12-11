@@ -13,9 +13,11 @@ Units used everywhere in this project:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 
 import numpy as np
+
+from .quantum import rabi_excitation, ramsey_excitation
 
 
 @dataclass
@@ -87,14 +89,9 @@ class SimulatedTransmon:
         return self._measure(p_e, nshots, f_readout)
 
     def _rotation_excitation(self, amps, f_drive):
-        """Excited population after a square pulse (generalised Rabi formula)."""
+        """Excited population after a Qiskit-simulated square pulse."""
         t = self.true
-        omega = np.pi / t.pulse_ns * (np.asarray(amps) / t.amp_pi)   # rad/ns
-        delta = 2 * np.pi * (f_drive - t.f_q)                          # rad/ns (GHz -> rad/ns)
-        omega_eff = np.sqrt(omega**2 + delta**2)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            p = np.where(omega_eff > 0, (omega / omega_eff) ** 2 * np.sin(omega_eff * t.pulse_ns / 2) ** 2, 0.0)
-        return p
+        return rabi_excitation(amps, t.amp_pi, f_drive - t.f_q, t.pulse_ns)
 
     def rabi_amplitude(self, amps: np.ndarray, f_drive: float, f_readout: float, nshots: int) -> np.ndarray:
         amps = np.clip(amps, 0, self.MAX_AMPLITUDE)
@@ -108,9 +105,7 @@ class SimulatedTransmon:
         """
         t = self.true
         fringe_mhz = detuning_mhz + (f_drive - t.f_q) * 1e3
-        r = amp_pi / t.amp_pi
-        contrast = np.sin(np.pi * r / 2) ** 2  # imperfect pi/2 pulses reduce fringe contrast
-        p_e = 0.5 * (1 - contrast * np.exp(-delays_us / t.t2_us) * np.cos(2 * np.pi * fringe_mhz * delays_us))
+        p_e = ramsey_excitation(delays_us, fringe_mhz, t.t2_us, amp_pi / t.amp_pi)
         return self._measure(p_e, nshots, f_readout)
 
     def t1_decay(self, delays_us: np.ndarray, f_drive: float, amp_pi: float,

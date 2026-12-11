@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.venv
+.pytest_cache
+.ruff_cache
+graphify-out
+**/__pycache__
+artifacts
+mlflow.db*
+mlruns
+mlartifacts
+runs
+tests

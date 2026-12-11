@@ -13,109 +13,29 @@ the agent did what it did.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import asdict
 from pathlib import Path
 
+from . import report
 from .experiments import ALL_EXPERIMENTS
 from .graph import CalibrationGraph
 from .inspector import RuleBasedInspector
-from . import report
-
-MAX_POINTS = 401
-
-
-@dataclass
-class Action:
-    kind: str                 # "retry" | "upstream" | "escalate"
-    reason: str
-    params: dict | None = None
-    target: str | None = None
-
-
-class Planner:
-    """Turns a diagnosis into a concrete next step."""
-
-    def plan(self, exp, diagnosis: str, p: dict, m: dict) -> Action:
-        p = dict(p)
-        name = exp.name
-
-        if diagnosis == "no_feature":
-            p["span"] *= 3
-            p["points"] = min(MAX_POINTS, int(p["points"] * 2))
-            return Action("retry", f"Widening the search window to {p['span'] * 1e3:.0f} MHz "
-                                   f"with {p['points']} points.", p)
-
-        if diagnosis == "feature_at_edge":
-            p["center"] = m["f0"]
-            p["span"] *= 1.5
-            return Action("retry", f"Re-centring on {m['f0']:.5f} GHz with a {p['span'] * 1e3:.0f} MHz window.", p)
-
-        if diagnosis == "coarse_resolution":
-            p["center"] = m["f0"]
-            p["span"] = max(12 * m["fwhm"], 0.004)
-            p["points"] = 101
-            return Action("retry", f"Fine scan: {p['span'] * 1e3:.1f} MHz around {m['f0']:.5f} GHz.", p)
-
-        if diagnosis == "low_snr":
-            key = "averages" if "averages" in p else "nshots"
-            p[key] = int(p[key] * 4)
-            return Action("retry", f"Increasing {key} 4× to {p[key]} to beat the noise.", p)
-
-        if diagnosis == "poor_fit":
-            key = "averages" if "averages" in p else "nshots"
-            p[key] = int(p[key] * 2)
-            p["points"] = min(MAX_POINTS, int(p["points"] * 1.5))
-            return Action("retry", f"Taking more data ({p['points']} points, {key}={p[key]}) for a cleaner fit.", p)
-
-        if diagnosis == "low_contrast":
-            return Action("upstream", f"Low contrast points to a bad upstream parameter; "
-                                      f"re-running {exp.depends_on[0]}.", target=exp.depends_on[0])
-
-        if diagnosis == "window_too_short":
-            if name == "rabi_amplitude":
-                if p["max_amp"] >= 1.0:
-                    return Action("escalate", "Already at the hardware amplitude limit and still no full "
-                                              "oscillation. The drive line may be broken; needs a human.")
-                est = m.get("amp_pi", p["max_amp"])
-                p["max_amp"] = round(min(1.0, max(2 * p["max_amp"], 2.5 * est)), 3)
-                return Action("retry", f"Extending amplitude sweep to {p['max_amp']:.2f}.", p)
-            if name == "t1":
-                p["t_max"] = round(5 * m["t1_us"], 1)
-                return Action("retry", f"Extending delay window to {p['t_max']:.0f} us (≈5× T1 estimate).", p)
-            if name == "ramsey":
-                p["t_max"] *= 2
-                p["points"] = min(MAX_POINTS, int(p["points"] * 2))
-                return Action("retry", f"Doubling Ramsey window to {p['t_max']:.0f} us.", p)
-
-        if diagnosis == "undersampled":
-            needed = math.ceil(p["t_max"] * p["detuning_mhz"] * 8) + 1
-            if needed <= MAX_POINTS:
-                p["points"] = needed
-                return Action("retry", f"Raising sample count to {needed} (8 points per fringe) "
-                                       f"before spending any machine time.", p)
-            p["detuning_mhz"] = round((MAX_POINTS - 1) / (8 * p["t_max"]), 2)
-            p["points"] = MAX_POINTS
-            return Action("retry", f"Lowering detuning to {p['detuning_mhz']} MHz so the fringe can be sampled.", p)
-
-        if diagnosis == "sign_ambiguity":
-            p["detuning_mhz"] *= 2
-            needed = math.ceil(p["t_max"] * p["detuning_mhz"] * 8) + 1
-            p["points"] = min(MAX_POINTS, max(p["points"], needed))
-            return Action("retry", f"Doubling the detuning to {p['detuning_mhz']} MHz.", p)
-
-        return Action("escalate", f"No recovery strategy for '{diagnosis}'. Handing over to a human.")
+from .planner import MAX_POINTS as MAX_POINTS
+from .planner import Action as Action
+from .planner import CalibrationPlanner
+from .planner import Planner as Planner
 
 
 class CalibrationAgent:
     def __init__(self, device, initial_state: dict, inspector=None, out_dir="runs/latest",
-                 max_attempts: int = 6, make_plots: bool = True):
+                 max_attempts: int = 6, make_plots: bool = True, *, planner: CalibrationPlanner | None = None):
         self.device = device
         self.state = dict(initial_state)
         self.initial_state = dict(initial_state)
         self.experiments = ALL_EXPERIMENTS
         self.graph = CalibrationGraph(self.experiments)
         self.inspector = inspector or RuleBasedInspector()
-        self.planner = Planner()
+        self.planner = planner if planner is not None else Planner()
         self.max_attempts = max_attempts
         self.out_dir = Path(out_dir)
         self.make_plots = make_plots
@@ -167,7 +87,7 @@ class CalibrationAgent:
                 diag, msg = issues[0]
                 action = self.planner.plan(exp, diag, p, {})
                 self._record(node=name, attempt=attempt, kind="preflight", passed=False, diagnosis=diag,
-                             explanation=msg, action=action.reason, params=p)
+                             explanation=msg, action=action.reason, planned_action=asdict(action), params=p)
                 if action.kind != "retry":
                     return self._fail(name, action.reason)
                 p = action.params
@@ -176,6 +96,11 @@ class CalibrationAgent:
             # 2. Measure and analyse.
             x, y = exp.run(self.device, self.state, p)
             analysis = exp.analyze(x, y, p, self.state)
+            residual_std = analysis.fit.residual_std
+            fit_details = {
+                "fit_parameters": dict(analysis.fit.params),
+                "fit_residual_std": residual_std if math.isfinite(residual_std) else None,
+            }
 
             # 3. Inspect.
             verdict = self.inspector.inspect(name, analysis.metrics, p)
@@ -192,7 +117,7 @@ class CalibrationAgent:
                 self.learned_params[name] = dict(p)
                 self._record(node=name, attempt=attempt, kind="run", passed=True, diagnosis="ok",
                              explanation=verdict.explanation, warnings=verdict.warnings, params=p,
-                             metrics=analysis.metrics, plot=plot, before=before, after=after)
+                             metrics=analysis.metrics, plot=plot, before=before, after=after, **fit_details)
                 for w in verdict.warnings:
                     print(f"    warning: {w}")
                 return True
@@ -200,8 +125,8 @@ class CalibrationAgent:
             # 4. Decide what to do next.
             action = self.planner.plan(exp, verdict.diagnosis, p, analysis.metrics)
             self._record(node=name, attempt=attempt, kind="run", passed=False, diagnosis=verdict.diagnosis,
-                         explanation=verdict.explanation, action=action.reason, params=p,
-                         metrics=analysis.metrics, plot=plot)
+                         explanation=verdict.explanation, action=action.reason, planned_action=asdict(action), params=p,
+                         metrics=analysis.metrics, plot=plot, **fit_details)
 
             if action.kind == "upstream":
                 if not allow_upstream or upstream_used:
@@ -240,26 +165,35 @@ class CalibrationAgent:
         self.phase_snapshots["bring-up"] = {"state": dict(self.state), "shots": self.device.shots_used - shots0}
         return all(s == "calibrated" for s in self.status.values())
 
-    def recalibrate(self, freq_tolerance_khz: float = 50.0, t1_alarm_drop: float = 0.3) -> bool:
+    def recalibrate(
+        self, freq_tolerance_khz: float = 50.0, t1_alarm_drop: float = 0.3, *, max_frequency_checks: int = 3,
+    ) -> bool:
         """After drift: cheap health checks first, fix only what moved."""
+        if not math.isfinite(freq_tolerance_khz) or freq_tolerance_khz <= 0:
+            raise ValueError("Frequency tolerance must be positive and finite.")
+        if max_frequency_checks < 1:
+            raise ValueError("At least one Ramsey check is required.")
         self.phase = "recalibration"
         shots0 = self.device.shots_used
         prev = dict(self.state)
 
-        ok = self.run_node("ramsey")
-        if ok:
-            err = self.events[-1]["metrics"]["freq_error_khz"]
-            if abs(err) > freq_tolerance_khz:
-                self.note("ramsey", f"Qubit frequency had drifted by {-err:+.0f} kHz (tolerance "
-                                    f"±{freq_tolerance_khz:.0f} kHz). Correction applied; verifying with a "
-                                    f"second Ramsey.")
-                ok = self.run_node("ramsey")
-                if ok:
-                    resid = self.events[-1]["metrics"]["freq_error_khz"]
-                    verdict = "verified" if abs(resid) <= freq_tolerance_khz else "NOT verified"
-                    self.note("ramsey", f"Residual error after correction: {resid:+.1f} kHz ({verdict}).")
-            else:
-                self.note("ramsey", f"Frequency within tolerance ({err:+.1f} kHz). No change needed.")
+        for check in range(max_frequency_checks):
+            if not self.run_node("ramsey"):
+                break
+            residual = self.events[-1]["metrics"]["freq_error_khz"]
+            if abs(residual) <= freq_tolerance_khz:
+                if check == 0:
+                    self.note("ramsey", f"Frequency within tolerance ({residual:+.1f} kHz). "
+                                        "No further correction needed.")
+                else:
+                    self.note("ramsey", f"Residual error after correction: {residual:+.1f} kHz (verified).")
+                break
+            if check + 1 == max_frequency_checks:
+                self._fail("ramsey", f"Residual error {residual:+.1f} kHz exceeds "
+                                     f"±{freq_tolerance_khz:g} kHz after {max_frequency_checks} checks.")
+                break
+            self.note("ramsey", f"Measured frequency error {residual:+.1f} kHz exceeds "
+                                f"±{freq_tolerance_khz:g} kHz. Measuring again after correction.")
 
         self.run_node("rabi_amplitude")
         rel = (self.state["amp_pi"] - prev["amp_pi"]) / prev["amp_pi"]

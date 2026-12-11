@@ -18,6 +18,7 @@ It then handles the day-2 problem too: after the chip **drifts**, it runs cheap 
 | Qubit frequency | 5.000000 GHz | 5.037100 GHz | 5.037100 GHz | < 0.1 kHz |
 | π-pulse amplitude | 0.200 | 0.4289 | 0.4300 | −0.3 % |
 | T1 | 20 µs | 41.2 µs | 42.0 µs | −1.9 % |
+| T2* | 10 µs | 29.5 µs | 28.0 µs | +5.4 % |
 
 **Recalibration after 12 h of drift** (qubit +420 kHz, T1 × 0.6, hidden from the agent): qubit frequency recovered to within **0.2 kHz** and verified by a second Ramsey; the T1 drop was flagged for a human.
 
@@ -61,11 +62,13 @@ plan sweep -> preflight check -> run on hardware -> fit -> INSPECT -> pass: writ
 
 | Module | Role |
 |---|---|
-| `heartbeat/device.py` | Simulated transmon: readout resonator, qubit, decoherence (T1, T2*), readout errors, shot noise, slow drift. Holds the hidden "truth". |
+| `heartbeat/device.py` | Simulated transmon with readout errors, shot noise, energy relaxation and slow drift. Holds the simulator's hidden reference values. |
+| `heartbeat/quantum.py` | Qiskit Rabi statevector and Ramsey density-matrix evolution with dephasing. |
 | `heartbeat/experiments.py` | The five experiments: sweep design, preflight checks, acquisition, fitting, extracted physics. |
 | `heartbeat/fitting.py` | Lorentzian, cosine, damped-cosine and exponential models with multi-start fitting. |
 | `heartbeat/inspector.py` | **The judgement layer.** Quality gates turn fit metrics into a verdict plus diagnosis plus plain-English explanation. |
-| `heartbeat/agent.py` | Planner (diagnosis to action) and the agent loop: retries, upstream recovery, escalation, learned sweep settings, recalibration. |
+| `heartbeat/agent.py` | Agent loop, retries, upstream recovery, learned sweep settings and bounded Ramsey verification after drift. |
+| `heartbeat/planner.py` | Replaceable decision interface and the default rule-based planner. |
 | `heartbeat/graph.py` | Dependency graph: run order, and which nodes go stale when a parent changes. |
 | `heartbeat/report.py` | Plots for every attempt, Markdown report, JSON calibration record. |
 
@@ -91,14 +94,59 @@ plan sweep -> preflight check -> run on hardware -> fit -> INSPECT -> pass: writ
 - **Ramsey:** π/2, wait, π/2 with a deliberate detuning. The fringe frequency reveals how far the drive is from the qubit to about 1 kHz, plus the dephasing time T2*.
 - **T1:** π pulse, then wait; the excited state decays exponentially. T1 is the energy relaxation time.
 
-## Run it
+## Run a calibration
 
 ```bash
-pip install -r requirements.txt
-python run_demo.py                      # writes runs/latest/report.md + plots
+python -m pip install -r requirements.txt
+python run_demo.py                      # writes runs/latest/report.md and plots
 python run_demo.py --seed 7 --drift-khz 800 --t1-scale 0.9 --out runs/seed7
-pytest -q                               # 28 tests
+python run_demo.py --no-plots --out runs/quick
+python -m pytest -q
 ```
+
+Every demo run records the inputs, acquisition count, fit parameters and residuals, final errors, and a calibration report in the `heartbeat-calibration` MLflow experiment. The default store is `sqlite:///mlflow.db`. Set `MLFLOW_TRACKING_URI` or pass `--tracking-uri` to use another store.
+
+## Tracking, monitoring and promotion
+
+```mermaid
+flowchart LR
+    Planner[Planner] --> Agent[Calibration agent]
+    Agent --> Sim[Qiskit Rabi and Ramsey simulation]
+    Sim --> Fit[SciPy fits and quality checks]
+    Fit --> Agent
+    Agent --> Runs[(MLflow runs and reports)]
+    Runs --> Drift[Drift report]
+    Planner --> Bench[Fixed calibration scenarios]
+    Registry[(MLflow planner registry)] --> Bench
+    Bench -->|Qualified and better than champion| Registry
+```
+
+Open the tracking UI in a separate terminal with `mlflow ui --backend-store-uri sqlite:///mlflow.db`. Run the monitor and promotion checks in the project terminal.
+
+```bash
+python -m heartbeat.monitoring --output runs/monitoring.json
+python -m heartbeat.qualification --report runs/qualification.json
+python -m heartbeat.qualification --promote --report runs/promotion.json
+python run_demo.py --planner-model 'models:/heartbeat-calibration-planner@champion' --out runs/champion
+```
+
+By default, the monitor compares the five latest completed calibrations with the prior ten. It flags increases in median frequency error, amplitude error and acquisition count, and in the failure rate. The default limits are 10 kHz, 0.01 normalized amplitude, two acquisitions and 20 percentage points of failure rate. For a smaller local trial, collect three runs and use `--baseline-runs 2 --recent-runs 1`. The report identifies insufficient data and exits with status 1 when it detects drift.
+
+Qualification runs the candidate and the saved champion on the same simulated scenarios. A candidate must pass the calibration checks and stay within 50 kHz of the expected frequency and 0.02 of the expected normalized amplitude in every scenario. The gate compares mean scaled error first and mean acquisitions second. It keeps the current alias for a tie or regression. The first qualifying policy initializes the `champion` alias. [MLflow registry aliases](https://mlflow.org/docs/latest/ml/model-registry/workflow/)
+
+The default planner passed all three held-out scenarios in the local benchmark. Its worst absolute frequency error was about 0.33 kHz, and its worst normalized amplitude error was 0.00113. Each scenario took 13 acquisitions.
+
+### Run the app and MLflow in Docker
+
+```bash
+docker compose up --build --wait mlflow
+docker compose run --rm app python run_demo.py --no-plots --out runs/docker
+docker compose run --rm app python -m heartbeat.monitoring --output runs/monitoring.json
+docker compose run --rm app python -m heartbeat.qualification --promote --report runs/promotion.json
+docker compose down
+```
+
+The tracking UI listens on [localhost:5000](http://127.0.0.1:5000). The named volumes retain the database, MLflow artifacts and app reports between runs. The server serves artifacts through its HTTP endpoint. [MLflow tracking server](https://mlflow.org/docs/latest/self-hosting/architecture/tracking-server/)
 
 ## Testing
 
@@ -109,7 +157,7 @@ The test suite treats the agent like any other system under test:
 - **Planner:** each diagnosis leads to the right action, including upstream recovery and escalation.
 - **End to end:** bring-up reaches the true values; drift is tracked; a T1 drop raises an alert; an impossible device escalates instead of looping forever.
 
-CI runs the suite on every push (`.github/workflows/tests.yml`).
+GitHub Actions runs Ruff, pytest, a tracked calibration, and qualification in a disposable registry on every push. It also checks the app and tracking server in Docker. To enable promotion from `main`, set the GitHub Actions repository variable `MLFLOW_TRACKING_URI` to a persistent tracking server that the runner can reach. If the server requires a bearer token, store it as the `MLFLOW_TRACKING_TOKEN` Actions secret. Shared registry promotion runs after the test and Docker jobs pass. [GitHub Actions](https://github.com/ShaonInTheCloud/Heartbeat/actions)
 
 ## Limitations (honest list)
 

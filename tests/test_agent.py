@@ -4,8 +4,8 @@ import pytest
 
 from heartbeat.agent import CalibrationAgent
 from heartbeat.device import SimulatedTransmon, TrueParams
-from heartbeat.graph import CalibrationGraph
 from heartbeat.experiments import ALL_EXPERIMENTS
+from heartbeat.graph import CalibrationGraph
 from run_demo import DESIGN_VALUES
 
 
