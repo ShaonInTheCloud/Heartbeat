@@ -4,6 +4,8 @@ An agent that calibrates a (simulated) transmon qubit **from rough chip-design v
 
 > *The name comes from IQM's line "the team that gives quantum a heartbeat". A calibrated qubit is one that's alive and working, and this agent keeps it that way.*
 
+**Watch the 2-minute explainer:** [shaoninthecloud.github.io/Heartbeat](https://shaoninthecloud.github.io/Heartbeat/)
+
 It then handles the day-2 problem too: after the chip **drifts**, it runs cheap health checks, corrects only what moved, verifies the correction, and raises an alert for problems that recalibration can't fix (like a T1 drop).
 
 > **Why this project:** calibration is the quiet bottleneck of quantum computing. In 2026, IQM and NVIDIA demonstrated *agentic calibration* of a 20-qubit superconducting QPU using NVIDIA Ising vision-language models. NVIDIA's open-source Quantum Calibration Agent Blueprint provides the agent machinery but leaves out the concrete calibration content: experiment sequences, quality gates and failure-handling logic. This project builds exactly that layer, end to end, on a simulator anyone can run.
