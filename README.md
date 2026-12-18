@@ -159,7 +159,7 @@ The test suite treats the agent like any other system under test:
 
 GitHub Actions runs Ruff, pytest, a tracked calibration, and qualification in a disposable registry on every push. It also checks the app and tracking server in Docker. To enable promotion from `main`, set the GitHub Actions repository variable `MLFLOW_TRACKING_URI` to a persistent tracking server that the runner can reach. If the server requires a bearer token, store it as the `MLFLOW_TRACKING_TOKEN` Actions secret. Shared registry promotion runs after the test and Docker jobs pass. [GitHub Actions](https://github.com/ShaonInTheCloud/Heartbeat/actions)
 
-## Limitations (honest list)
+## Limitations
 
 - Single qubit only; no couplers, two-qubit gates or crosstalk.
 - Simplified physics: square pulses, no DRAG or leakage to the second excited state, idealised readout model.
